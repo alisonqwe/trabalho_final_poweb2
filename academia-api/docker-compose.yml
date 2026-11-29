@@ -1,46 +1,110 @@
-# Cada item abaixo de "services" é um container.
+# Blocos reaproveitados (as "âncoras" &nome e *nome do YAML): escritos uma vez
+# e usados pelos três serviços que rodam a API (migracoes, api_1 e api_2).
+x-ambiente-da-api: &ambiente_da_api
+  MYSQL_DATABASE: ${MYSQL_DATABASE}
+  MYSQL_USER: ${MYSQL_USER}
+  MYSQL_PASSWORD: ${MYSQL_PASSWORD}
+  CHAVE_SECRETA_JWT: ${CHAVE_SECRETA_JWT}
+  REDIS_PASSWORD: ${REDIS_PASSWORD}
+  # Dentro do Compose, o banco e o cache são achados pelo NOME do serviço.
+  BANCO_HOST: banco
+  BANCO_PORTA: "3306"
+  REDIS_HOST: cache
+  REDIS_PORTA: "6379"
+
+x-api-comum: &api_comum
+  build: .
+  image: academia-api
+  environment: *ambiente_da_api
+
+# Pergunta à própria API "você está de pé?" a cada 10 segundos.
+x-verificacao-de-saude: &verificacao_de_saude
+  test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/saude')"]
+  interval: 10s
+  timeout: 3s
+  retries: 5
+  start_period: 10s
+
 services:
 
-  # Nosso banco de dados.
   banco:
-    # Imagem pronta do MySQL, com a versão fixada para não mudar sozinha.
     image: mysql:8.4
     container_name: academia_banco
     restart: unless-stopped
-
-    # O MySQL lê estas variáveis na primeira vez que sobe e cria o banco
-    # e o usuário. Os valores vêm do arquivo .env (nada de senha aqui).
     environment:
       MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
       MYSQL_DATABASE: ${MYSQL_DATABASE}
       MYSQL_USER: ${MYSQL_USER}
       MYSQL_PASSWORD: ${MYSQL_PASSWORD}
-
-    # "porta_do_seu_pc:porta_do_container". Usamos 3307 por fora porque o
-    # seu MariaDB local pode já estar ocupando a 3306.
     ports:
       - "3307:3306"
-
-    # Sem este volume, os dados sumiriam toda vez que o container fosse
-    # apagado. O volume é um "HD" separado que sobrevive ao container.
     volumes:
       - dados_banco:/var/lib/mysql
+    # Só é considerado "pronto" quando responde ao ping. É isso que faz as
+    # migrações esperarem o banco, e não falharem por chegar cedo demais.
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -u root -p\"$$MYSQL_ROOT_PASSWORD\" --silent"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
 
-    # Cache compartilhado (Redis). As instâncias da API vão guardar aqui as
-  # respostas que custam caro para calcular.
   cache:
     image: redis:7-alpine
     container_name: academia_cache
     restart: unless-stopped
-    # Exige senha e não grava nada em disco (cache é descartável).
     command: ["redis-server", "--requirepass", "${REDIS_PASSWORD}", "--save", "", "--appendonly", "no"]
-    environment:
-      REDIS_PASSWORD: ${REDIS_PASSWORD}
-    # Só o seu computador enxerga a porta (127.0.0.1), e usamos a 6380 por
-    # fora para não colidir com um Redis que você já tenha instalado.
     ports:
       - "127.0.0.1:6380:6379"
 
-# Declaração do volume usado acima.
+  # Roda UMA vez: cria/atualiza as tabelas e termina. Quem baixar o projeto
+  # não precisa rodar o alembic na mão.
+  migracoes:
+    <<: *api_comum
+    container_name: academia_migracoes
+    command: ["alembic", "upgrade", "head"]
+    restart: "no"
+    depends_on:
+      banco:
+        condition: service_healthy
+
+  # Instância 1 da API.
+  api_1:
+    <<: *api_comum
+    container_name: academia_api_1
+    restart: unless-stopped
+    healthcheck: *verificacao_de_saude
+    depends_on:
+      migracoes:
+        condition: service_completed_successfully
+      cache:
+        condition: service_started
+
+  # Instância 2: idêntica à primeira (mesma imagem, mesmas configurações).
+  api_2:
+    <<: *api_comum
+    container_name: academia_api_2
+    restart: unless-stopped
+    healthcheck: *verificacao_de_saude
+    depends_on:
+      migracoes:
+        condition: service_completed_successfully
+      cache:
+        condition: service_started
+        
+    # Balanceador de carga: único ponto de entrada (porta 8080 do computador).
+  balanceador:
+    image: nginx:1.27-alpine
+    container_name: academia_balanceador
+    restart: unless-stopped
+    ports:
+      - "8080:80"
+    volumes:
+      - ./nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on:
+      api_1:
+        condition: service_healthy
+      api_2:
+        condition: service_healthy
+
 volumes:
   dados_banco:
