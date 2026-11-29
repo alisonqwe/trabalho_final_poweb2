@@ -15,6 +15,13 @@ class Configuracoes(BaseSettings):
     CHAVE_SECRETA_JWT: str
     EXPIRACAO_DO_TOKEN_MINUTOS: int = 30
     ALGORITMO_JWT: str = "HS256"
+     # Cache (Redis). O Docker abriu a porta 6380 no seu computador.
+    REDIS_PASSWORD: str
+    REDIS_HOST: str = "127.0.0.1"
+    REDIS_PORTA: int = 6380
+
+    # Validade de cada cópia guardada no cache (rede de segurança da invalidação).
+    VALIDADE_DO_CACHE_SEGUNDOS: int = 60
 
 
 
