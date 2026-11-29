@@ -16,6 +16,7 @@ RUN pip install --no-cache-dir -r requirements.txt
 COPY app ./app
 COPY migrations ./migrations
 COPY alembic.ini .
+COPY criar_usuario_interno.py .
 
 # Usuário comum (sem poderes de root).
 RUN useradd --create-home usuario

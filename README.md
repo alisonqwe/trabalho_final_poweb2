@@ -9,9 +9,9 @@ check-ins), desenvolvida para o Trabalho Final de Programação para a Web II
 **Stack:** Python, FastAPI e Uvicorn. Banco de dados e demais componentes
 serão documentados conforme forem implementados.
 
-## Como executar localmente
+## Como executar (Docker Compose)
 
-Pré-requisitos: Python 3, Docker e Docker Compose.
+Pré-requisitos: Docker e Docker Compose.
 
 ```bash
 # 1. Entrar na pasta da API
@@ -22,36 +22,54 @@ cp .env.example .env
 ```
 
 Abra o `.env` e troque os valores `troque_...` por senhas e por uma chave
-secreta de sua escolha (nunca versione esse arquivo). Para gerar uma chave
-aleatória: `python -c "import secrets; print(secrets.token_urlsafe(48))"`.
+secreta de sua escolha (nunca versione esse arquivo). Para gerar a chave:
+`python3 -c "import secrets; print(secrets.token_urlsafe(48))"`.
 
 ```bash
-# 3. Subir o banco de dados (MySQL em container, porta 3307 do computador)
-docker compose up -d
+# 3. Subir tudo: banco, cache, migrações, 2 instâncias da API e o balanceador
+docker compose up -d --build
 
-# 4. Criar e ativar o ambiente virtual
-python -m venv .venv
-source .venv/bin/activate        # Linux/macOS
-# .venv\Scripts\Activate.ps1     # Windows (PowerShell)
-
-# 5. Instalar as dependências
-pip install -r requirements.txt
-
-# 6. Criar as tabelas (migrações do Alembic)
-alembic upgrade head
-
-# 7. Subir a API
-uvicorn app.main:aplicacao --reload
+# 4. Conferir (a "migracoes" deve aparecer como Exited (0), e o resto como Up)
+docker compose ps -a
 ```
 
-Com o servidor no ar:
+A API fica disponível, pelo balanceador Nginx, em:
 
-- Verificação de saúde: http://127.0.0.1:8000/saude
-- Documentação interativa: http://127.0.0.1:8000/docs
+- Documentação interativa: http://127.0.0.1:8080/docs
+- Verificação de saúde: http://127.0.0.1:8080/saude
 
-Para desligar o banco: `docker compose down` (os dados são mantidos no
-volume; use `docker compose down -v` para apagá-los também).
+### Criar o primeiro treinador e o primeiro admin
 
+O cadastro público cria apenas **membros**. Treinadores e admins são criados
+por quem controla o servidor, com um script interativo (não existe rota pública
+para isso, de propósito):
+
+```bash
+docker compose exec api_1 python criar_usuario_interno.py
+```
+
+### Rotas
+
+| Método | Rota | Quem pode |
+|---|---|---|
+| POST | `/auth/cadastro` | público (cria um membro) |
+| POST | `/auth/login` | público |
+| GET | `/auth/eu` | qualquer usuário logado |
+| GET | `/treinos` e `/treinos/{id}` | qualquer usuário logado |
+| POST | `/treinos` | trainer |
+| POST | `/checkins` | member |
+| GET | `/checkins/meus` | member |
+| GET | `/checkins` | trainer e admin |
+| GET | `/membros` | trainer e admin |
+| GET | `/membros/eu` | member |
+
+### Balanceamento de carga
+
+O Nginx reparte os pedidos em rodízio entre `api_1` e `api_2`. Para ver qual
+instância respondeu: `curl -i http://127.0.0.1:8080/saude` (cabeçalho
+`X-Instancia`).
+
+Para desligar tudo: `docker compose down` (use `-v` para apagar também os dados).
 ## Estrutura do projeto
 
 ```
