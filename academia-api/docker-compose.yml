@@ -26,6 +26,21 @@ services:
     volumes:
       - dados_banco:/var/lib/mysql
 
+    # Cache compartilhado (Redis). As instâncias da API vão guardar aqui as
+  # respostas que custam caro para calcular.
+  cache:
+    image: redis:7-alpine
+    container_name: academia_cache
+    restart: unless-stopped
+    # Exige senha e não grava nada em disco (cache é descartável).
+    command: ["redis-server", "--requirepass", "${REDIS_PASSWORD}", "--save", "", "--appendonly", "no"]
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD}
+    # Só o seu computador enxerga a porta (127.0.0.1), e usamos a 6380 por
+    # fora para não colidir com um Redis que você já tenha instalado.
+    ports:
+      - "127.0.0.1:6380:6379"
+
 # Declaração do volume usado acima.
 volumes:
   dados_banco:
