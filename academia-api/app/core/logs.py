@@ -1,4 +1,3 @@
-# Configuração dos logs: formato único, com data, nível e origem da mensagem.
 
 import logging
 import sys

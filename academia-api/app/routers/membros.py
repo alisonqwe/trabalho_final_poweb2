@@ -1,4 +1,3 @@
-# Rotas de consulta de membros.
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.orm import Session
@@ -15,7 +14,6 @@ roteador_membros = APIRouter(prefix="/membros", tags=["Membros"])
 @roteador_membros.get(
     "",
     response_model=list[MembroResposta],
-    # Só quem trabalha na academia vê os dados de todos os membros.
     dependencies=[Depends(exigir_papel("trainer", "admin"))],
 )
 def listar_membros(
@@ -28,7 +26,6 @@ def listar_membros(
 
 @roteador_membros.get("/eu", response_model=MembroResposta)
 def ver_meu_perfil(
-    # Só membro tem perfil de membro, e é sempre o dele (vem do token).
     usuario: Usuario = Depends(exigir_papel("member")),
     sessao: Session = Depends(obter_sessao),
 ):

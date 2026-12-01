@@ -1,4 +1,3 @@
-# Rotas de treinos.
 
 from typing import Literal
 
@@ -19,7 +18,6 @@ roteador_treinos = APIRouter(prefix="/treinos", tags=["Treinos"])
 )
 def criar_treino(
     dados: NovoTreino,
-    # Só treinador entra aqui: admin e membro recebem 403.
     usuario: Usuario = Depends(exigir_papel("trainer")),
     sessao: Session = Depends(obter_sessao),
 ):
@@ -35,11 +33,10 @@ def criar_treino(
 @roteador_treinos.get(
     "",
     response_model=list[TreinoResposta],
-    dependencies=[Depends(usuario_logado)],  # exige login, sem usar o usuário
+    dependencies=[Depends(usuario_logado)],
 )
 def listar_treinos(
     nivel: Literal["iniciante", "intermediario", "avancado"] | None = None,
-    # Query(...) valida: entre 1 e 100 itens por página, e deslocamento >= 0.
     limite: int = Query(default=20, ge=1, le=100),
     deslocamento: int = Query(default=0, ge=0),
     sessao: Session = Depends(obter_sessao),

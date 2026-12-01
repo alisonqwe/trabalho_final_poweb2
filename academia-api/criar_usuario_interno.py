@@ -1,6 +1,4 @@
 
-# Como usar (com o .venv ativo e dentro de academia-api/):
-#   python criar_usuario_interno.py
 
 from getpass import getpass
 
@@ -18,7 +16,6 @@ def criar_usuario_interno():
     nome = input("Nome: ").strip()
     email = input("E-mail: ").strip().lower()
     papel = input("Papel (admin ou trainer): ").strip()
-    # getpass não mostra o que é digitado e não deixa a senha no histórico.
     senha = getpass("Senha (mínimo 8 caracteres): ")
 
     if papel not in PAPEIS_PERMITIDOS:
@@ -39,10 +36,8 @@ def criar_usuario_interno():
                 papel=papel,
             )
             sessao.add(novo_usuario)
-            # flush: o banco gera o id do usuário, que o treinador precisa.
             sessao.flush()
 
-            # Treinador tem uma linha extra na tabela "treinadores".
             if papel == "trainer":
                 sessao.add(Treinador(usuarios_id=novo_usuario.id))
 

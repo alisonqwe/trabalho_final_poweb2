@@ -1,4 +1,3 @@
-# Model da tabela "treinos": os treinos montados pelos treinadores.
 
 from datetime import datetime
 
@@ -30,7 +29,6 @@ class Treino(Base):
         DateTime, server_default=func.now(), nullable=False
     )
 
-    # FK: o treinador que criou o treino (ligação 1:n do diagrama).
     treinadores_id: Mapped[int] = mapped_column(
         ForeignKey("treinadores.id"), nullable=False
     )
