@@ -92,3 +92,16 @@ O diagrama do banco de dados está em `academia_api.mwb` (MySQL Workbench).
 
 Parcial 2: banco de dados com migrações, hash seguro de senhas e cadastro de membro.
 Veja o histórico completo em [CHANGELOG.MD](CHANGELOG.MD).
+
+## Front-end
+
+SPA estática (HTML, CSS e JavaScript puro) em `academia-api/frontend/`, servida
+pelo mesmo Nginx da API: depois de `docker compose up -d --build`, abra
+**http://127.0.0.1:8080/**. A API é acessada em `/api` (mesma origem, então não
+precisa de CORS). Para trocar o endereço, edite `frontend/config.js`.
+
+| Papel | Telas |
+|---|---|
+| member | Início (registrar presença), Treinos, Meus check-ins, Perfil |
+| trainer | Treinos (com criação), Membros, Check-ins, Perfil |
+| admin | Membros, Check-ins, Treinos (somente leitura), Perfil |
