@@ -25,4 +25,4 @@ USER usuario
 EXPOSE 8000
 
 # Sem --reload: isso é só para desenvolvimento.
-CMD ["uvicorn", "app.main:aplicacao", "--host", "0.0.0.0", "--port", "8000"]
+CMD ["uvicorn", "app.main:aplicacao", "--host", "0.0.0.0", "--port", "8000", "--root-path", "/api"]
