@@ -1,5 +1,3 @@
-# Model da tabela "treinadores": os dados de quem monta os treinos.
-# Cada treinador corresponde a exatamente um usuário (a conta de login).
 
 from sqlalchemy import ForeignKey, String
 from sqlalchemy.orm import Mapped, mapped_column
@@ -18,7 +16,6 @@ class Treinador(Base):
    
     telefone: Mapped[str | None] = mapped_column(String(20), nullable=True)
 
-    # FK para usuarios, única e obrigatória (ligação 1:1 do diagrama).
     usuarios_id: Mapped[int] = mapped_column(
         ForeignKey("usuarios.id"), unique=True, nullable=False
     )

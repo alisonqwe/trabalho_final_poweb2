@@ -1,5 +1,3 @@
-# Schemas do usuário: descrevem os dados que ENTRAM e SAEM da API.
-# O FastAPI valida automaticamente tudo o que chega.
 
 from datetime import date
 
@@ -21,7 +19,6 @@ class CadastroDeMembro(BaseModel):
     telefone: str | None = Field(default=None, max_length=20)
     data_nascimento: date | None = None
 
-    # Validação de negócio: ninguém nasce hoje nem no futuro.
     @field_validator("data_nascimento")
     @classmethod
     def nascimento_deve_estar_no_passado(cls, valor):

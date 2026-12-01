@@ -1,4 +1,3 @@
-# Rotas de check-ins (frequência dos membros).
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.orm import Session
@@ -16,7 +15,6 @@ roteador_checkins = APIRouter(prefix="/checkins", tags=["Check-ins"])
     "", response_model=CheckinResposta, status_code=status.HTTP_201_CREATED
 )
 def registrar_checkin(
-    # Só membro registra presença, e sempre a própria (o membro vem do token).
     usuario: Usuario = Depends(exigir_papel("member")),
     sessao: Session = Depends(obter_sessao),
 ):
@@ -53,11 +51,10 @@ def listar_meus_checkins(
 @roteador_checkins.get(
     "",
     response_model=list[CheckinResposta],
-    # Treinador e admin consultam a frequência de todos os membros.
     dependencies=[Depends(exigir_papel("trainer", "admin"))],
 )
 def listar_todos_os_checkins(
-    membro_id: int | None = None,  # filtro opcional por membro
+    membro_id: int | None = None,
     limite: int = Query(default=20, ge=1, le=100),
     deslocamento: int = Query(default=0, ge=0),
     sessao: Session = Depends(obter_sessao),

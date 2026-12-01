@@ -1,5 +1,3 @@
-# Schema dos check-ins. Não existe schema de entrada: o pedido não leva
-# nenhum dado, porque o membro e a hora vêm do token e do banco.
 
 from datetime import datetime
 
